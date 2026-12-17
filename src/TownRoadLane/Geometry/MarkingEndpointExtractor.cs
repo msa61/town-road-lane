@@ -150,6 +150,10 @@ namespace TownRoadLane.Geometry
         private const int kSetbackGapBase = 2000;
         private const float kSetbackDistanceM = 8f;
 
+        // Default of the EdgeAnchorInsetM setting: how far the outermost dot on each side of a
+        // road sits from the road edge, toward the centre line.
+        public const float kDefaultEdgeInsetM = 0.3f;
+
         /// <summary>
         /// True when the edge's derived net state is filled in and extraction sees real data.
         /// False right after loading a save: <c>Composition</c> and <c>EdgeGeometry</c> are
@@ -409,14 +413,49 @@ namespace TownRoadLane.Geometry
 
             if (lanesByX.Count == 0) return;
 
+            // Parking-bay edges, placed by the last pass below. Collected first because on a
+            // side with parking the bay's outer edge is the road edge, not the car lane's.
+            var extendedEdges = new SortedSet<float>();
+            for (int i = 0; i < compLanes.Length; i++)
+            {
+                var cl = compLanes[i];
+                if ((cl.m_Flags & LaneFlags.Parking) == 0) continue;
+                if ((cl.m_Flags & (LaneFlags.Secondary | LaneFlags.Utility | LaneFlags.Master)) != 0) continue;
+                float hw = 0f;
+                if (em.HasComponent<NetLaneData>(cl.m_Lane))
+                    hw = em.GetComponentData<NetLaneData>(cl.m_Lane).m_Width * 0.5f;
+                if (hw <= 0f) continue;
+                extendedEdges.Add(cl.m_Position.x - hw);
+                extendedEdges.Add(cl.m_Position.x + hw);
+            }
+
             // Every emitted lateral X is recorded so the parking pass below can skip duplicates.
+            // These are the nominal positions; Inset() is applied only when a dot is placed.
             var sorted = new List<(float x, float hw)>(lanesByX.Count);
             foreach (var kv in lanesByX) sorted.Add((kv.Key, kv.Value));
             var emittedX = new List<float>(sorted.Count + 3);
 
             float xLeftKerb = sorted[0].x - sorted[0].hw;
+            float xRightKerb = sorted[sorted.Count - 1].x + sorted[sorted.Count - 1].hw;
+
+            // Only the outermost dot on each side moves; lane boundaries and median edges stay
+            // on the paint. Limited to a quarter of the width so narrow roads keep their order.
+            float roadLeft = xLeftKerb, roadRight = xRightKerb;
+            if (extendedEdges.Count > 0)
+            {
+                roadLeft = math.min(roadLeft, extendedEdges.Min);
+                roadRight = math.max(roadRight, extendedEdges.Max);
+            }
+            float inset = math.clamp(Mod.Settings?.EdgeAnchorInsetM ?? kDefaultEdgeInsetM, 0f, (roadRight - roadLeft) * 0.25f);
+            float Inset(float x)
+            {
+                if (x < roadLeft + kExtendedDedupeM) return x + inset;
+                if (x > roadRight - kExtendedDedupeM) return x - inset;
+                return x;
+            }
+
             int gap = 0;
-            outList.Add(MakeEndpoint(edgeEntity, gap++, xLeftKerb, halfWidth, leftAtNode, rightAtNode, tIntoEdge));
+            outList.Add(MakeEndpoint(edgeEntity, gap++, Inset(xLeftKerb), halfWidth, leftAtNode, rightAtNode, tIntoEdge));
             emittedX.Add(xLeftKerb);
 
             // Touching lanes share one stitch; lanes separated by a median get one endpoint on
@@ -443,9 +482,7 @@ namespace TownRoadLane.Geometry
                 }
             }
 
-            int last = sorted.Count - 1;
-            float xRightKerb = sorted[last].x + sorted[last].hw;
-            outList.Add(MakeEndpoint(edgeEntity, gap, xRightKerb, halfWidth, leftAtNode, rightAtNode, tIntoEdge));
+            outList.Add(MakeEndpoint(edgeEntity, gap, Inset(xRightKerb), halfWidth, leftAtNode, rightAtNode, tIntoEdge));
             emittedX.Add(xRightKerb);
 
             // emittedX[i] is main gap i for i < classicCount; the passes below append more.
@@ -462,7 +499,7 @@ namespace TownRoadLane.Geometry
                 float3 tanRight = MathUtils.Tangent(capRightCurve, tSet);
                 for (int i = 0; i < classicCount; i++)
                 {
-                    float f = math.saturate((emittedX[i] + halfWidth) / math.max(0.001f, halfWidth * 2f));
+                    float f = math.saturate((Inset(emittedX[i]) + halfWidth) / math.max(0.001f, halfWidth * 2f));
                     float3 pos = math.lerp(setLeft, setRight, f);
                     float3 tan3 = math.lerp(tanLeft, tanRight, f);
                     // The tangent must point away from the node; end-cap curves run toward it.
@@ -482,19 +519,6 @@ namespace TownRoadLane.Geometry
             // Pedestrian and utility lanes stay excluded (no dots on the sidewalk). The gap
             // counter advances even for skipped duplicates, so a small composition change does
             // not renumber the surviving anchors.
-            var extendedEdges = new SortedSet<float>();
-            for (int i = 0; i < compLanes.Length; i++)
-            {
-                var cl = compLanes[i];
-                if ((cl.m_Flags & LaneFlags.Parking) == 0) continue;
-                if ((cl.m_Flags & (LaneFlags.Secondary | LaneFlags.Utility | LaneFlags.Master)) != 0) continue;
-                float hw = 0f;
-                if (em.HasComponent<NetLaneData>(cl.m_Lane))
-                    hw = em.GetComponentData<NetLaneData>(cl.m_Lane).m_Width * 0.5f;
-                if (hw <= 0f) continue;
-                extendedEdges.Add(cl.m_Position.x - hw);
-                extendedEdges.Add(cl.m_Position.x + hw);
-            }
             int extGap = kExtendedGapBase;
             foreach (float x in extendedEdges)
             {
@@ -505,7 +529,7 @@ namespace TownRoadLane.Geometry
                 }
                 int g = extGap++;
                 if (duplicate) continue;
-                outList.Add(MakeEndpoint(edgeEntity, g, x, halfWidth, leftAtNode, rightAtNode, tIntoEdge));
+                outList.Add(MakeEndpoint(edgeEntity, g, Inset(x), halfWidth, leftAtNode, rightAtNode, tIntoEdge));
                 emittedX.Add(x);
             }
         }

@@ -5,6 +5,7 @@ using Game.Input;
 using Game.Modding;
 using Game.Settings;
 using Game.UI;
+using TownRoadLane.Geometry;
 using TownRoadLane.Systems.Tool;
 using TownRoadLane.Systems.Topology;
 
@@ -18,8 +19,9 @@ namespace TownRoadLane
     /// keybind group).
     /// </summary>
     [FileLocation(nameof(TownRoadLane))]
-    [SettingsUIGroupOrder(kEdgeGroup, kParkingGroup, kSegmentGroup, kSegmentDevGroup, kKeybindGroup)]
-    [SettingsUIShowGroupName(kEdgeGroup, kParkingGroup, kSegmentGroup, kSegmentDevGroup, kKeybindGroup)]
+    [SettingsUITabOrder(kSection, kKeybindSection)]
+    [SettingsUIGroupOrder(kEdgeGroup, kParkingGroup, kAnchorGroup, kSegmentGroup, kSegmentDevGroup, kKeybindGroup)]
+    [SettingsUIShowGroupName(kEdgeGroup, kParkingGroup, kAnchorGroup, kSegmentGroup, kSegmentDevGroup)]
     [SettingsUIKeyboardAction(ToggleMarkingTool, Usages.kDefaultUsage, Usages.kEditorUsage, Usages.kToolUsage)]
     [SettingsUIKeyboardAction(CycleMarkingStyle, Usages.kToolUsage)]
     [SettingsUIKeyboardAction(EnterAreaMode, Usages.kToolUsage)]
@@ -31,9 +33,13 @@ namespace TownRoadLane
     // persist.
     public class TownRoadLaneSetting : ModSetting
     {
+        // Option tabs.
         public const string kSection = "Main";
+        public const string kKeybindSection = "KeybindsTab";
+
         public const string kEdgeGroup = "EdgeLine";
         public const string kParkingGroup = "ParkingMarkings";
+        public const string kAnchorGroup = "AnchorDots";
         public const string kSegmentGroup = "SegmentSplit";
         public const string kSegmentDevGroup = "SegmentSplitDev";
         public const string kKeybindGroup = "Keybinds";
@@ -132,6 +138,13 @@ namespace TownRoadLane
         [SettingsUIDisableByCondition(typeof(TownRoadLaneSetting), nameof(IsParkingDisabled))]
         public ParkingEndStyleEnum ParkingEndStyle { get; set; } = ParkingEndStyleEnum.WhiteSolid;
 
+        // Distance of the outermost anchor dots from the road edge, toward the centre line (see
+        // MarkingEndpointExtractor). Lines and fills store dot ids, not positions, so saved ones
+        // move with it when their junction is next rebuilt, like the thresholds below.
+        [SettingsUISlider(min = 0f, max = 1f, step = 0.05f, unit = Unit.kFloatTwoFractions)]
+        [SettingsUISection(kSection, kAnchorGroup)]
+        public float EdgeAnchorInsetM { get; set; } = MarkingEndpointExtractor.kDefaultEdgeInsetM;
+
         // Segment-splitting thresholds for MarkingTopologySystem. Unlike the styles above, these
         // need no restart: a junction re-segments the next time its lines change, and every
         // junction re-segments on save load because the topology hash isn't saved.
@@ -161,7 +174,7 @@ namespace TownRoadLane
         // Marking tool: the settings button always works, the keybind may be taken by another mod.
 
         [SettingsUIButton]
-        [SettingsUISection(kSection, kKeybindGroup)]
+        [SettingsUISection(kKeybindSection, kKeybindGroup)]
         public bool ActivateMarkingTool
         {
             set
@@ -171,19 +184,19 @@ namespace TownRoadLane
             }
         }
 
-        [SettingsUISection(kSection, kKeybindGroup)]
+        [SettingsUISection(kKeybindSection, kKeybindGroup)]
         [SettingsUIKeyboardBinding(BindingKeyboard.M, ToggleMarkingTool, ctrl: true)]
         public ProxyBinding ToggleMarkingToolBinding { get; set; }
 
-        [SettingsUISection(kSection, kKeybindGroup)]
+        [SettingsUISection(kKeybindSection, kKeybindGroup)]
         [SettingsUIKeyboardBinding(BindingKeyboard.Y, CycleMarkingStyle)]
         public ProxyBinding CycleMarkingStyleBinding { get; set; }
 
-        [SettingsUISection(kSection, kKeybindGroup)]
+        [SettingsUISection(kKeybindSection, kKeybindGroup)]
         [SettingsUIKeyboardBinding(BindingKeyboard.A, EnterAreaMode)]
         public ProxyBinding EnterAreaModeBinding { get; set; }
 
-        [SettingsUISection(kSection, kKeybindGroup)]
+        [SettingsUISection(kKeybindSection, kKeybindGroup)]
         [SettingsUIKeyboardBinding(BindingKeyboard.U, CycleAreaStyle)]
         public ProxyBinding CycleAreaStyleBinding { get; set; }
 
@@ -222,6 +235,7 @@ namespace TownRoadLane
             ParkingMarkingsEnabled = true;
             ParkingLineStyle = ParkingLineStyleEnum.WhiteDashed_G87;
             ParkingEndStyle = ParkingEndStyleEnum.WhiteSolid;
+            EdgeAnchorInsetM = MarkingEndpointExtractor.kDefaultEdgeInsetM;
             SegmentMinLengthM = MarkingTopologySystem.kDefaultMinSegmentLengthM;
             SegmentAnchorDeadZoneM = MarkingTopologySystem.kDefaultEndpointMarginM;
             SegmentMinCrossingAngleDeg = MarkingTopologySystem.kDefaultMinCrossingAngleDeg;

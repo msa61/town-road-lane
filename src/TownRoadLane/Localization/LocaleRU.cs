@@ -14,9 +14,11 @@ namespace TownRoadLane.Localization
             {
                 { _setting.GetSettingsLocaleID(), "Town Road Lane" },
                 { _setting.GetOptionTabLocaleID(TownRoadLaneSetting.kSection), "Основное" },
+                { _setting.GetOptionTabLocaleID(TownRoadLaneSetting.kKeybindSection), "Горячие клавиши" },
 
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kEdgeGroup), "Краевая линия у бордюра" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kParkingGroup), "Разметка параллельной парковки" },
+                { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kAnchorGroup), "Редактор разметки — точки-якоря" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kSegmentGroup), "Редактор разметки — разрезание на сегменты" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kSegmentDevGroup), "Разрезание сегментов — тонкая настройка" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kKeybindGroup), "Горячие клавиши" },
@@ -44,6 +46,10 @@ namespace TownRoadLane.Localization
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.ParkingEndStyle)), "Стиль концевой черты парковки" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.ParkingEndStyle)),
                     "Короткая поперечная черта в начале и конце парковочного квартала. «Нет» отключает черты. Варианты «G87» требуют мод [G87] Road Markings. Изменения вступают в силу после перезапуска игры." },
+
+                { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.EdgeAnchorInsetM)), "Отступ крайних точек (м)" },
+                { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.EdgeAnchorInsetM)),
+                    "Насколько крайние точки-якоря отстоят от края дороги в сторону осевой линии. 0 — точно на краю. На стороне с парковкой сдвигается точка у внешнего края парковочной полосы; точки между полосами не сдвигаются. Линии и заливки, привязанные к этим точкам, сдвигаются вместе с ними. По умолчанию: 0,30 м. Применяется к перекрёстку при следующей правке его разметки, а ко всему — после перезагрузки сохранения." },
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.SegmentMinLengthM)), "Минимальная длина сегмента (м)" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.SegmentMinLengthM)),

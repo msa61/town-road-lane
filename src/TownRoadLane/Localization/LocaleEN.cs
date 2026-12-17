@@ -14,9 +14,11 @@ namespace TownRoadLane.Localization
             {
                 { _setting.GetSettingsLocaleID(), "Town Road Lane" },
                 { _setting.GetOptionTabLocaleID(TownRoadLaneSetting.kSection), "Main" },
+                { _setting.GetOptionTabLocaleID(TownRoadLaneSetting.kKeybindSection), "Keybinds" },
 
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kEdgeGroup), "Curb-side edge line" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kParkingGroup), "Parallel parking markings" },
+                { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kAnchorGroup), "Marking editor — anchor dots" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kSegmentGroup), "Marking editor — segment splitting" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kSegmentDevGroup), "Segment splitting — fine tuning" },
                 { _setting.GetOptionGroupLocaleID(TownRoadLaneSetting.kKeybindGroup), "Keybinds" },
@@ -44,6 +46,10 @@ namespace TownRoadLane.Localization
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.ParkingEndStyle)), "Parking end-tick style" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.ParkingEndStyle)),
                     "The short perpendicular tick at the start and end of a parking block. \"None\" disables the ticks. \"G87\" options require the [G87] Road Markings mod. Changes take effect after the game is restarted." },
+
+                { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.EdgeAnchorInsetM)), "Edge dot offset (m)" },
+                { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.EdgeAnchorInsetM)),
+                    "How far the outermost anchor dots sit from the road edge, toward the centre line. 0 puts them right on the edge. On a side with parking, the dot at the outer edge of the parking lane moves; dots between lanes never move. Lines and fills attached to these dots move with them. Default: 0.30 m. Applies to a junction the next time its markings are edited, and everywhere after reloading the save." },
 
                 { _setting.GetOptionLabelLocaleID(nameof(TownRoadLaneSetting.SegmentMinLengthM)), "Minimum segment length (m)" },
                 { _setting.GetOptionDescLocaleID(nameof(TownRoadLaneSetting.SegmentMinLengthM)),
